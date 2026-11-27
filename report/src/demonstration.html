@@ -7,7 +7,9 @@
 <style>
 .shot { break-inside: avoid; margin: 0 0 7mm; }
 .shot h3 { font-size: 11pt; margin: 0 0 2mm; color: var(--accent); }
-.shot img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 3px; }
+.shot img { display: block; max-width: 100%; max-height: 76mm; width: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 3px; }
+.shot { margin-bottom: 5mm; }
+.explain { font-size: 9.2pt; }
 .explain { display: grid; grid-template-columns: 34mm 1fr; gap: 1.2mm 4mm; margin-top: 2.5mm; font-size: 9.4pt; }
 .explain dt { font-weight: 600; color: var(--ink); }
 .explain dd { margin: 0; color: #33404b; }
@@ -120,7 +122,7 @@ pre.out { font: 9pt Menlo, monospace; background: #17212b; color: #e4eaee; paddi
 
 <div class="shot">
   <h3>B2. Laptop A teaches Recall without writing anything</h3>
-  <img src="img/a-learns-fix.jpg" alt="Laptop A fails and fixes npm start" style="max-width:70%">
+  <img src="img/a-learns-fix.jpg" alt="Laptop A fails and fixes npm start" style="max-height:62mm">
   <dl class="explain">
     <dt>The failure</dt><dd><code>npm start</code> fails because packages are missing (Node.js v26.10.0 on laptop A). The extension captures the command, exit code and error output, masks secrets and sends them to AWS.</dd>
     <dt>The fix</dt><dd>In the same terminal, <code>npm install</code> succeeds and the next <code>npm start</code> runs the To-do API. The backend's learning loop records <code>npm install</code> as the team's fix for that error, credited to laptop A.</dd>
@@ -131,7 +133,7 @@ pre.out { font: 9pt Menlo, monospace; background: #17212b; color: #e4eaee; paddi
   <div class="two">
     <div>
       <h3>B3. Laptop B receives laptop A's fix</h3>
-      <img src="img/b-gets-fix.jpg" alt="Laptop B gets the fix pop-up">
+      <img src="img/b-gets-fix.jpg" alt="Laptop B gets the fix pop-up" style="max-height:70mm">
     </div>
     <dl class="explain" style="grid-template-columns: 24mm 1fr; margin-top: 8mm">
       <dt>The error</dt><dd>On laptop B, <code>npm start</code> fails with <code>EADDRINUSE: address already in use :::3000</code> (port 3000 is busy). Laptop B runs a different Node.js version (v24.13.1).</dd>
@@ -159,6 +161,7 @@ pre.out { font: 9pt Menlo, monospace; background: #17212b; color: #e4eaee; paddi
   </dl>
 </div>
 
+<div style="break-inside: avoid">
 <h2>Part C. Verification against the live deployment</h2>
 <p>A scripted check with three test users (one creates a team, two join) was run against <code>https://100-53-240-245.sslip.io</code> on 27 Nov 2026:</p>
 <table>
@@ -173,5 +176,6 @@ pre.out { font: 9pt Menlo, monospace; background: #17212b; color: #e4eaee; paddi
   <tr><td>Search "make a script executable"</td><td class="pass">chmod +x scripts/reset-data.sh</td></tr>
   <tr><td>Search "deploy to kubernetes"</td><td class="pass">No answer (Recall never invents commands)</td></tr>
 </table>
+</div>
 </body>
 </html>
