@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recall Project Proposal</title>
+<link rel="stylesheet" href="print.css">
+</head>
+<body>
+<h1>Recall: shared terminal knowledge for development teams, on AWS</h1>
+<p class="sub">Cloud Computing lab project · Project proposal</p>
+
+<div class="meta">
+  <table class="team">
+    <tr><th>Team member</th><th>Roll number</th></tr>
+    <tr><td>Aadita Garg</td><td>1024030461</td></tr>
+    <tr><td>Chetanya</td><td>1024030027</td></tr>
+    <tr><td>Daksh Kohli</td><td>1024030423</td></tr>
+  </table>
+  <table>
+    <tr><th colspan="2">Project</th></tr>
+    <tr><td>Lab faculty</td><td>Ms. Ishani Rana</td></tr>
+    <tr><td>Cloud platform</td><td>Amazon Web Services (AWS Academy sandbox, us-east-1)</td></tr>
+    <tr><td>Source code</td><td>github.com/bhargavchetanya/Recall-cloud-</td></tr>
+  </table>
+</div>
+
+<h2>1. Problem statement</h2>
+<p>Developers on the same team keep solving the same terminal problems: a dependency that is not installed, a port that is already in use, a script without execute permission, or a Git command they cannot remember ("how do I undo my last commit but keep my changes?"). The answer usually exists already, in a teammate's terminal history, but that history is private to one laptop, matches only exact text, and does not record which command fixed which error. Teams rarely keep a "common problems" wiki up to date, so every member loses time rediscovering fixes.</p>
+<p>We propose <b>Recall</b>: a VS Code extension plus a cloud backend that turns the team's terminal history into shared, searchable knowledge. It learns fixes automatically by watching which successful command followed a failure, and offers that fix to the next teammate who hits the same error. The backend runs on AWS and is deployed entirely with Infrastructure as Code.</p>
+
+<h2>2. Objectives</h2>
+<ol>
+  <li><b>Capture</b> every finished terminal command in VS Code (command, exit code, folder, and the last 8 KB of output for failures), with passwords and tokens masked before anything leaves the laptop.</li>
+  <li><b>Learn fixes automatically</b>: when a command fails and a later command in the same terminal succeeds, store it as the team's fix for that error, credited to the person who found it.</li>
+  <li><b>Recognise the same error</b> across machines by fingerprinting error text (ports, paths, numbers and user names normalised) and by vector similarity for near matches.</li>
+  <li><b>Search by meaning</b>: answer plain-English questions with one command the team actually ran, or say "no answer" rather than inventing one.</li>
+  <li><b>Keep teams private</b>: each team sees only its own history, enforced by the signed login token.</li>
+  <li><b>Deploy on AWS with one template</b>: EC2 for the application, Amazon RDS (PostgreSQL + pgvector) for data, security groups for network isolation, HTTPS in front, and a health-checked CloudFormation stack.</li>
+  <li><b>Automate build and release</b> with GitHub Actions: tests on every push, a container image published to GitHub Container Registry, and the VS Code extension published as a release file.</li>
+</ol>
+
+<h2>3. Scope and features</h2>
+<table>
+  <tr><th>Feature</th><th>What the user sees</th></tr>
+  <tr><td>Fix suggestions</td><td>A failed command triggers a pop-up: "a teammate fixed this", with Insert, Why? and Dismiss.</td></tr>
+  <tr><td>Search by meaning</td><td>Cmd/Ctrl+Alt+R, type a task in plain words, get one command with who ran it and when.</td></tr>
+  <tr><td>Privacy controls</td><td>Secret masking (twice), commands starting with a space are never sent, capture can be paused.</td></tr>
+  <tr><td>Offline queue</td><td>Commands wait on the laptop when the server is unreachable and are sent later.</td></tr>
+  <tr><td>Teams</td><td>Create a team, share an invite code, join; histories are isolated per team.</td></tr>
+  <tr><td>Feedback</td><td>"Didn't work" on a fix; fixes that keep failing stop being offered.</td></tr>
+</table>
+<p class="small">Out of scope: running commands automatically (Recall only types a suggestion), generating commands with an AI model, and production-grade high availability.</p>
+
+<h2>4. Proposed architecture and technology</h2>
+<table>
+  <tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr>
+  <tr><td>Client</td><td>VS Code extension (TypeScript)</td><td>Terminal capture through shell integration, masking, offline queue, pop-ups and search panel</td></tr>
+  <tr><td>Backend</td><td>Java 21, Spring Boot 3.3</td><td>REST API with JWT login, ingest worker, learning loop, search and ranking</td></tr>
+  <tr><td>Messaging</td><td>RabbitMQ</td><td>Decouples receiving commands from processing them; retries and a dead-letter queue</td></tr>
+  <tr><td>Data</td><td>Amazon RDS for PostgreSQL + pgvector</td><td>Teams, commands, errors and fixes; vector similarity search (HNSW index)</td></tr>
+  <tr><td>Embeddings</td><td>all-MiniLM-L6-v2 via ONNX Runtime</td><td>Turns commands and errors into meaning vectors inside the server, with no external AI service</td></tr>
+  <tr><td>Compute</td><td>Amazon EC2 (t3.small, Amazon Linux 2023), Docker Compose</td><td>Runs Caddy, the backend and RabbitMQ as containers</td></tr>
+  <tr><td>Edge</td><td>Caddy + Let's Encrypt via sslip.io</td><td>Automatic HTTPS without buying a domain</td></tr>
+  <tr><td>Provisioning</td><td>AWS CloudFormation, security groups, user data, cfn-signal</td><td>One template builds and health-checks the whole system</td></tr>
+  <tr><td>CI/CD</td><td>GitHub Actions, GitHub Container Registry</td><td>Automated tests, image build and extension release</td></tr>
+</table>
+
+<h2>5. Expected outcomes</h2>
+<ul>
+  <li>A working cloud deployment created from one CloudFormation template in about 10 minutes, reporting healthy only when the application answers.</li>
+  <li>A live two-laptop demonstration: one member fixes an error once, the other receives that fix automatically.</li>
+  <li>Automated acceptance tests (T1–T10) covering search, fixes, learning, team isolation, masking, burst load and latency.</li>
+  <li>Public source code with documentation, a system architecture diagram and a project report.</li>
+</ul>
+</body>
+</html>

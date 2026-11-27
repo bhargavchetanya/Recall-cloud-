@@ -19,8 +19,24 @@
   <a href="#-connect-vs-code">Connect VS Code</a> ·
   <a href="#-using-recall">Using Recall</a> ·
   <a href="https://github.com/bhargavchetanya/recall-playground">Team playground</a> ·
-  <a href="report/Recall-on-AWS-Report.pdf">Project report</a>
+  <a href="report/Recall-Project-Report.pdf">Project report</a>
 </p>
+
+## 👥 Team
+
+Cloud Computing lab project · Lab faculty: Ms. Ishani Rana
+
+| Name | Roll number |
+|---|---|
+| Aadita Garg | 1024030461 |
+| Chetanya | 1024030027 |
+| Daksh Kohli | 1024030423 |
+
+**Project documents:** [Proposal](report/Recall-Project-Proposal.pdf) ·
+[System architecture diagram](report/Recall-Architecture-Diagram.pdf) ·
+[Project report (5 pages)](report/Recall-Project-Report.pdf) ·
+[Detailed technical report](report/Recall-on-AWS-Report.pdf). Sources for these documents are in
+[`report/src`](report/src).
 
 ---
 

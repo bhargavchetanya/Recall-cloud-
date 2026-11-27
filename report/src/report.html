@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recall Project Report</title>
+<link rel="stylesheet" href="print.css">
+</head>
+<body>
+<h1>Recall: shared terminal knowledge for development teams, on AWS</h1>
+<p class="sub">Cloud Computing lab project · Project report · Lab faculty: Ms. Ishani Rana</p>
+<table class="team">
+  <tr><th>Team member</th><th>Roll number</th><th>Links</th></tr>
+  <tr><td>Aadita Garg</td><td>1024030461</td><td rowspan="3">Source code: github.com/bhargavchetanya/Recall-cloud-<br>Extension: Releases → recall.vsix<br>Demo project: github.com/bhargavchetanya/recall-playground</td></tr>
+  <tr><td>Chetanya</td><td>1024030027</td></tr>
+  <tr><td>Daksh Kohli</td><td>1024030423</td></tr>
+</table>
+
+<h2>1. Problem and objectives</h2>
+<p>Developers on a team repeatedly solve the same terminal problems (a missing package, a port already in use, a script without permission, a forgotten Git command). The fix usually exists in a teammate's terminal history, but that history is private, matches only exact text, and does not record which command fixed which error.</p>
+<p><b>Recall</b> is a VS Code extension plus a cloud backend that turns the team's terminal history into shared knowledge. Objectives: (1) capture finished terminal commands with secrets masked; (2) learn fixes automatically from what a developer runs after a failure; (3) offer that fix to the next teammate who hits the same error; (4) answer plain-English questions with a command the team actually ran; (5) keep each team's data private; (6) deploy the backend on AWS from one CloudFormation template with automated CI/CD.</p>
+
+<h2>2. System architecture</h2>
+<figure><img src="../Recall-Architecture-Diagram.png" alt="Recall system architecture on AWS"><figcaption>Figure 1. VS Code extensions on each laptop talk over HTTPS to Caddy on an EC2 instance running the Spring Boot backend and RabbitMQ in Docker; data lives in Amazon RDS (PostgreSQL + pgvector). CloudFormation builds the stack; GitHub Actions tests and publishes the image and the extension.</figcaption></figure>
+<p><b>Write path.</b> The extension watches VS Code's shell integration, masks secrets and keeps an offline queue. Batches go to <code>POST /api/v1/events</code>; the API masks again, takes the team from the JWT and publishes to RabbitMQ, replying 202 only after the broker confirms. A worker stores each command once, embeds new successful commands with all-MiniLM-L6-v2 (ONNX, in-process), and fingerprints failures: volatile parts (ports, paths, numbers, user names) are replaced and the result is hashed with SHA-256.</p>
+<p><b>Learning loop.</b> A failure opens a pending error for that terminal. The next command in the same terminal becomes the team's fix if it succeeded, came within 10 minutes and 5 commands, is not trivial (<code>cd</code>, <code>ls</code>), is not the same command again, and uses the same tool or a known unblocker (<code>kill</code>, <code>npx kill-port</code>, <code>npm install</code>, <code>chmod</code>).</p>
+<p><b>Read path.</b> <code>POST /errors/resolve</code> returns the best fix for the exact fingerprint, else one whose error is at least 80% similar, else nothing. <code>POST /search</code> embeds the question, finds the team's nearest commands with pgvector (HNSW) and ranks them by 0.60·meaning + 0.15·usage + 0.15·recency + 0.10·same repository; below a score of 0.55 it answers "no answer" instead of guessing.</p>
+
+<h2>3. AWS services and cloud concepts</h2>
+<table>
+  <tr><th>Service / concept</th><th>How Recall uses it</th></tr>
+  <tr><td>AWS CloudFormation (IaC)</td><td>One template (<code>deploy/aws/recall.yaml</code>) creates every resource; the sandbox is wiped each session, so the whole system is rebuilt with one upload in about 10 minutes.</td></tr>
+  <tr><td>Amazon EC2 (IaaS)</td><td>t3.small, Amazon Linux 2023, latest AMI looked up from SSM; user data installs Docker and runs <code>setup.sh</code>.</td></tr>
+  <tr><td>Amazon RDS (managed DB)</td><td>PostgreSQL db.t3.micro with pgvector; not publicly accessible; password is the stack's own UUID.</td></tr>
+  <tr><td>Security groups</td><td>App group allows 443/80 from anywhere and SSH; DB group allows 5432 only from the app group (least privilege).</td></tr>
+  <tr><td>Creation policy + cfn-signal</td><td>The instance signals success only after <code>/api/v1/health</code> reports UP, so CREATE_COMPLETE means the application really works.</td></tr>
+  <tr><td>Containers</td><td>Docker Compose runs Caddy, the backend and RabbitMQ; the same compose file runs in CI.</td></tr>
+  <tr><td>Message queue (decoupling)</td><td>RabbitMQ absorbs bursts, retries failures 3 times and parks bad messages in a dead-letter queue.</td></tr>
+  <tr><td>HTTPS</td><td>Caddy obtains a Let's Encrypt certificate for <code>&lt;ip&gt;.sslip.io</code>; only 443/80 are exposed.</td></tr>
+  <tr><td>CI/CD</td><td>GitHub Actions runs unit, integration and end-to-end tests, then publishes the image to GHCR (pulled by EC2) and <code>recall.vsix</code> to GitHub Releases.</td></tr>
+</table>
+
+<h2>4. Deployment</h2>
+<ol>
+  <li>AWS Academy sandbox → CloudFormation → Create stack → upload <code>deploy/aws/recall.yaml</code> → stack name <code>recall</code> → default parameters.</li>
+  <li>CloudFormation creates the two security groups, then RDS (about 5 minutes), then the EC2 instance. User data clones the repository and runs <code>setup.sh</code>: Docker, 2 GB swap, image pull, containers, demo data, landing page, HTTPS check.</li>
+  <li>When the health check passes the instance sends <code>cfn-signal</code> and the stack becomes CREATE_COMPLETE (Figure 2). The <b>RecallUrl</b> output opens the landing page (Figure 3).</li>
+  <li>Each team member installs <code>recall.vsix</code>, runs <i>Recall: Set server URL</i> with the RecallUrl, and signs in: one member creates a team, the others join with its invite code.</li>
+</ol>
+<figure><img src="img/cloudformation.jpg" alt="CloudFormation stack events" style="max-width:82%"><figcaption>Figure 2. Stack <code>recall</code> on 27 Nov 2026: security groups, then the RDS database (18:40), then the EC2 app server (18:44) and the stack CREATE_COMPLETE about 10 minutes after creation.</figcaption></figure>
+
+<h2>5. Working implementation</h2>
+<p>The demonstration used two laptops on one team, with the <code>recall-playground</code> project as a source of real errors. Laptop A (the "pathfinder") hits each problem first and fixes it; laptop B (the "newcomer") hits the same problems later.</p>
+<div class="cols">
+  <figure><img src="img/landing-page.jpg" alt="Landing page on AWS"><figcaption>Figure 3. Landing page served by Caddy on EC2 at the stack's sslip.io address, with the health link and demo team details.</figcaption></figure>
+  <div>
+    <figure><img src="img/team-created.jpg" alt="Team created in VS Code"><figcaption>Figure 4. Laptop A creates the team; the invite code is shared with laptop B. The status bar shows <code>Recall ●</code> (connected).</figcaption></figure>
+    <figure><img src="img/b-search.jpg" alt="Search answered from the team"><figcaption>Figure 5. Laptop B searches in plain words (Cmd+Alt+R) and gets <code>git reset --soft HEAD~1</code>, a command laptop A ran, labelled "From your team".</figcaption></figure>
+  </div>
+</div>
+<div class="cols">
+  <figure><img src="img/a-learns-fix.jpg" alt="Laptop A fixes the missing package"><figcaption>Figure 6. Laptop A: <code>npm start</code> fails (missing package), <code>npm install</code> fixes it in the same terminal, and Recall learns the fix automatically.</figcaption></figure>
+  <figure><img src="img/b-gets-fix.jpg" alt="Laptop B is offered the fix"><figcaption>Figure 7. Laptop B (different Node.js version) hits <code>EADDRINUSE :::3000</code>; Recall immediately offers laptop A's fix <code>npx kill-port 3000</code> with Insert / Why? / Dismiss.</figcaption></figure>
+</div>
+<figure><img src="img/b-runs-fix.jpg" alt="Laptop B runs the fix" style="max-width:55%"><figcaption>Figure 8. Laptop B inserts and runs the suggested fix; the port is freed and the server starts. Nobody wrote any notes: the fix travelled from A's terminal to B through the AWS backend.</figcaption></figure>
+
+<h2>6. Testing and results</h2>
+<h3>Automated tests (GitHub Actions, all passing on the submitted commit)</h3>
+<table>
+  <tr><th>Test</th><th>What it proves</th></tr>
+  <tr><td>T1 / T2 Search hit and miss</td><td>A plain-English question finds the teammate's command; an unrelated question returns "no answer".</td></tr>
+  <tr><td>T3 / T4 Known error, learning loop</td><td>User B is offered user A's fix; fail → fix → offer works end to end through HTTP, RabbitMQ and PostgreSQL.</td></tr>
+  <tr><td>T5 Team isolation</td><td>A user of one team can never read or write another team's data.</td></tr>
+  <tr><td>T6 Masking</td><td>Secrets never reach the database, even from a client that did not mask them.</td></tr>
+  <tr><td>T7 Fingerprints</td><td>20 real error samples: the same problem with different ports, paths or times maps to one fix.</td></tr>
+  <tr><td>T8 Burst</td><td>1,000 commands in 10 s are all stored within 30 s; a re-sent batch creates no duplicates.</td></tr>
+  <tr><td>T9 Feedback</td><td>Three "Didn't work" reports stop a fix from being offered.</td></tr>
+  <tr><td>T10 Latency</td><td>With 10,000 stored commands, 95% of searches answer in under 300 ms.</td></tr>
+</table>
+<p class="small">Also: unit tests for every backend service with an 80% line-coverage gate (JaCoCo), extension unit tests and tests inside a real VS Code, and an end-to-end job that starts the same Docker Compose stack used on EC2.</p>
+<h3>Live check against the AWS deployment (27 Nov 2026)</h3>
+<p>A scripted three-user check against the running stack (one user creates a team, two join) gave:</p>
+<table>
+  <tr><th>Scenario</th><th>Result</th></tr>
+  <tr><td>Health endpoint</td><td class="pass">UP (database, queue, embedder)</td></tr>
+  <tr><td>Missing package, same / different Node.js version</td><td class="pass">npm install offered (exact match / 99% similar)</td></tr>
+  <tr><td>Port 8080 busy after A fixed port 3000</td><td class="pass">npx kill-port 3000 offered (port number ignored)</td></tr>
+  <tr><td>Script permission denied</td><td class="pass">chmod +x scripts/reset-data.sh offered</td></tr>
+  <tr><td>Search: "something is already using my port"</td><td class="pass">npx kill-port 3000, credited to A</td></tr>
+  <tr><td>Search: "deploy to kubernetes"</td><td class="pass">No answer (Recall never invents commands)</td></tr>
+</table>
+
+<h2>7. Limitations and future work</h2>
+<ul>
+  <li><b>Fixes are stored as typed.</b> A fix for port 3000 is offered as-is for port 8080; Recall only inserts it, so the user edits it before running.</li>
+  <li><b>Learning depends on order.</b> Fixes are learned only in the same terminal, right after the failure. Stopping a server with Ctrl+C is currently treated as a failure, so the next fix-like command can be learned wrongly; "Didn't work" feedback removes such fixes. Ignoring interrupt exit codes is the next fix.</li>
+  <li><b>Sandbox deployment.</b> One EC2 instance, no database backups, and the AWS Academy session deletes everything, so the stack, URL and teams are recreated each session.</li>
+  <li><b>Future work:</b> an Application Load Balancer with an Auto Scaling group across two availability zones, RDS Multi-AZ with backups, a custom domain with ACM certificates, AWS Secrets Manager for credentials, and CloudWatch dashboards and alarms.</li>
+</ul>
+
+<h2>8. Conclusion</h2>
+<p>Recall shows a complete cloud application: a client that captures real developer activity, a decoupled backend with a message queue and vector search, a managed database in a private network, and a fully automated, health-checked AWS deployment with CI/CD. In the live demonstration, a fix found once on one laptop was learned automatically and offered on the other laptop within seconds, without anyone writing documentation.</p>
+</body>
+</html>
