@@ -8,7 +8,7 @@
 @page { size: A4 landscape; margin: 10mm 12mm; }
 h1 { font-size: 17pt; }
 .sub { margin-bottom: 6px; }
-svg { height: 168mm; width: auto; max-width: 100%; display: block; margin: 0 auto; }
+svg { height: 148mm; width: auto; max-width: 100%; display: block; margin: 0 auto; }
 .box { fill: #fff; stroke: #9aa7b2; stroke-width: 1; }
 .aws { fill: #fff8ee; stroke: #b26b00; stroke-width: 1.2; }
 .sg { fill: none; stroke: #b26b00; stroke-width: 1; stroke-dasharray: 5 4; }
@@ -28,8 +28,9 @@ svg { height: 168mm; width: auto; max-width: 100%; display: block; margin: 0 aut
 </style>
 </head>
 <body>
+<div class="band"><img src="img/tiet-logo.png" alt="Thapar Institute of Engineering and Technology"><div class="right"><b>Department of Computer Science and Engineering</b><br>UCS531 Cloud Computing · System Architecture Diagram · December 2026</div></div>
 <h1>Recall: system architecture on AWS</h1>
-<p class="sub">Aadita Garg (1024030461) · Chetanya (1024030027) · Daksh Kohli (1024030423) · Lab faculty: Ms. Ishani Rana</p>
+<p class="sub">Submitted by Aadita Garg (1024030461), Chetanya (1024030027), Daksh Kohli (1024030423) · Submitted to Ms. Ishani Rana</p>
 <svg viewBox="0 0 1040 735" role="img" aria-label="Recall architecture: VS Code extensions on team laptops connect over HTTPS to Caddy on an EC2 instance running the Spring Boot backend and RabbitMQ in Docker, which uses Amazon RDS PostgreSQL with pgvector. CloudFormation builds the stack; GitHub Actions tests the code and publishes the image and the extension.">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 5L1 9" fill="none" stroke="#3c4853" stroke-width="1.6"/></marker>
@@ -131,6 +132,6 @@ svg { height: 168mm; width: auto; max-width: 100%; display: block; margin: 0 aut
     </div>
   </foreignObject>
 </svg>
-<script>if (location.hash === "#bare") { document.querySelector("h1").remove(); document.querySelector(".sub").remove(); document.body.style.margin = "8px"; }</script>
+<script>if (location.hash === "#bare") { document.querySelector(".band").remove(); document.querySelector("h1").remove(); document.querySelector(".sub").remove(); document.body.style.margin = "8px"; }</script>
 </body>
 </html>

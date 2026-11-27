@@ -34,3 +34,24 @@ figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 3px; }
 .break { break-before: page; }
 .small { font-size: 9pt; color: var(--muted); }
 svg text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+
+/* Formal TIET cover page and first-page header */
+.cover { height: 263mm; display: flex; flex-direction: column; align-items: center; text-align: center; break-after: page; padding-top: 6mm; }
+.cover .logo { width: 92mm; }
+.cover .dept { font-size: 13pt; font-weight: 600; margin: 9mm 0 1mm; letter-spacing: .02em; }
+.cover .inst { font-size: 10.5pt; color: var(--muted); margin: 0; }
+.cover .course { margin: 14mm 0 0; font-size: 11pt; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+.cover .doc { font-size: 15pt; font-weight: 600; margin: 3mm 0 6mm; color: var(--accent); }
+.cover h1 { font-size: 24pt; max-width: 150mm; margin: 0 auto; }
+.cover .tag { font-size: 11pt; color: var(--muted); max-width: 140mm; margin: 4mm auto 0; }
+.cover .parties { margin-top: auto; width: 100%; display: grid; grid-template-columns: 1.25fr 1fr; gap: 10mm; text-align: left; }
+.cover .parties h3 { font-size: 10pt; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 2mm; }
+.cover .parties table { font-size: 10.5pt; }
+.cover .to { font-size: 11pt; line-height: 1.6; }
+.cover .date { margin-top: 8mm; font-size: 10pt; color: var(--muted); }
+.band { display: grid; grid-template-columns: auto 1fr; gap: 6mm; align-items: center; border-bottom: 2px solid var(--accent); padding-bottom: 3mm; margin-bottom: 4mm; }
+.band img { height: 11mm; }
+.band .right { text-align: right; font-size: 9pt; color: var(--muted); line-height: 1.4; }
+.band .right b { color: var(--ink); }
+.byto { display: grid; grid-template-columns: 1.3fr 1fr; gap: 5mm; margin: 2mm 0 2mm; }
+.byto table { margin: 0; }

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recall Cloud Deployment and Demonstration</title>
+<link rel="stylesheet" href="print.css">
+<style>
+.shot { break-inside: avoid; margin: 0 0 7mm; }
+.shot h3 { font-size: 11pt; margin: 0 0 2mm; color: var(--accent); }
+.shot img { display: block; max-width: 100%; border: 1px solid var(--line); border-radius: 3px; }
+.explain { display: grid; grid-template-columns: 34mm 1fr; gap: 1.2mm 4mm; margin-top: 2.5mm; font-size: 9.4pt; }
+.explain dt { font-weight: 600; color: var(--ink); }
+.explain dd { margin: 0; color: #33404b; }
+.why { margin-top: 2mm; background: var(--soft); border-left: 3px solid var(--accent); padding: 4px 8px; font-size: 9.2pt; }
+pre.out { font: 9pt Menlo, monospace; background: #17212b; color: #e4eaee; padding: 6px 9px; border-radius: 4px; margin: 2mm 0 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <img class="logo" src="img/tiet-logo.png" alt="Thapar Institute of Engineering and Technology">
+  <p class="dept">Department of Computer Science and Engineering</p>
+  <p class="inst">Thapar Institute of Engineering and Technology, Patiala</p>
+  <p class="course">UCS531 · Cloud Computing</p>
+  <p class="doc">Cloud Deployment and Demonstration</p>
+  <h1>Recall: Shared Terminal Knowledge for Development Teams on AWS</h1>
+  <p class="tag">Annotated screenshots from the live AWS deployment of 27 November 2026 and the two-laptop demonstration, with an explanation of what each screen shows.</p>
+  <div class="parties">
+    <div>
+      <h3>Submitted by</h3>
+      <table class="team">
+        <tr><th>Name</th><th>Roll number</th></tr>
+        <tr><td>Aadita Garg</td><td>1024030461</td></tr>
+        <tr><td>Chetanya</td><td>1024030027</td></tr>
+        <tr><td>Daksh Kohli</td><td>1024030423</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Submitted to</h3>
+      <p class="to"><b>Ms. Ishani Rana</b><br>Lab Faculty, UCS531 Cloud Computing<br>Department of Computer Science and Engineering</p>
+    </div>
+  </div>
+  <p class="date">December 2026 · Source code: github.com/bhargavchetanya/Recall-cloud-</p>
+</section>
+
+<div class="band"><img src="img/tiet-logo.png" alt="TIET"><div class="right"><b>Department of Computer Science and Engineering</b><br>UCS531 Cloud Computing · Cloud Deployment and Demonstration</div></div>
+
+<h2>Part A. Cloud deployment on AWS</h2>
+<p>The entire backend is created by one AWS CloudFormation template, <code>deploy/aws/recall.yaml</code>, in the AWS Academy sandbox (region us-east-1). No resource was created by hand. The screenshots below were taken from the AWS Management Console after the stack finished.</p>
+
+<div class="shot">
+  <h3>A1. CloudFormation: the stack is created</h3>
+  <img src="img/aws-stacks.jpg" alt="CloudFormation stacks list">
+  <dl class="explain">
+    <dt>Stack "recall"</dt><dd>Our stack, status <b>CREATE_COMPLETE</b>, created 27 Nov 2026 at 18:34:59. Its description summarises the design: EC2 running the backend, RabbitMQ and Caddy (HTTPS), with PostgreSQL + pgvector in Amazon RDS.</dd>
+    <dt>Second stack</dt><dd>The <code>c224996a…</code> stack ("ACDv2 sandbox template") belongs to AWS Academy and sets up the lab account. It is not part of Recall.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <h3>A2. CloudFormation events: how the resources were built</h3>
+  <img src="img/aws-events.jpg" alt="CloudFormation stack events">
+  <dl class="explain">
+    <dt>Order of creation</dt><dd>The security groups were created first (18:35), then the RDS <b>Database</b> (18:35:21 → 18:40:31, about 5 minutes), then the EC2 <b>AppServer</b> (18:40:31 → 18:44:47).</dd>
+    <dt>SUCCESS signal</dt><dd>"Received SUCCESS signal with UniqueId i-06703ca07426e3be9" is the <code>cfn-signal</code> sent by the EC2 instance after Recall's <code>/api/v1/health</code> check returned UP. Because of the template's CreationPolicy, the stack could not finish until the application was really working.</dd>
+    <dt>Total time</dt><dd>Stack CREATE_COMPLETE at 18:44:49, <b>9 minutes 50 seconds</b> after creation started.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <h3>A3. Amazon EC2: the application server</h3>
+  <img src="img/aws-ec2.jpg" alt="EC2 instance list">
+  <dl class="explain">
+    <dt>recall-server</dt><dd>Instance <code>i-06703ca07426e3be9</code> (the same id as in the SUCCESS signal), state <b>Running</b>, type <b>t3.small</b> (2 vCPU, 2 GB RAM), status checks <b>3/3 passed</b>, availability zone us-east-1c.</dd>
+    <dt>Public DNS</dt><dd><code>ec2-100-53-240-245…</code>: public IP 100.53.240.245, which is why the app's address is <code>https://100-53-240-245.sslip.io</code>.</dd>
+    <dt>What runs on it</dt><dd>Docker containers for Caddy (HTTPS), the Recall backend (Spring Boot with the embedding model) and RabbitMQ, started by the instance's user-data script.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <h3>A4. Amazon RDS: the managed database</h3>
+  <img src="img/aws-rds.jpg" alt="RDS databases list">
+  <dl class="explain">
+    <dt>recall-database-…</dt><dd>Engine <b>PostgreSQL</b> (with the pgvector extension, enabled by our migrations), class <b>db.t3.micro</b>, status <b>Available</b>, availability zone us-east-1f.</dd>
+    <dt>Private by design</dt><dd>The database is not publicly accessible. Its security group allows port 5432 only from the app server's security group, so it cannot be reached from the internet.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <h3>A5. The deployed application over HTTPS</h3>
+  <div class="two">
+    <img src="img/aws-landing.jpg" alt="Recall landing page">
+    <div>
+      <dl class="explain" style="grid-template-columns: 26mm 1fr">
+        <dt>Server URL</dt><dd><code>https://100-53-240-245.sslip.io</code>, the stack's <b>RecallUrl</b> output. Caddy obtained a Let's Encrypt certificate automatically ("HTTPS is ready").</dd>
+        <dt>Health</dt><dd>The health endpoint confirms every part of the system is up:</dd>
+      </dl>
+      <pre class="out">GET /api/v1/health
+{"status":"UP","db":"UP",
+ "queue":"UP","embedder":"UP"}</pre>
+      <dl class="explain" style="grid-template-columns: 26mm 1fr">
+        <dt>Invite code</dt><dd>Code of the preloaded demo team, used to show that teams are isolated.</dd>
+        <dt>Connect</dt><dd>The page tells each teammate how to install <code>recall.vsix</code>, set the server URL and sign in.</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+
+<h2>Part B. Application demonstration on two laptops</h2>
+<p>Two team members used two laptops on one Recall team, with the <code>recall-playground</code> project as a source of real errors. Laptop A (pathfinder) meets each problem first and fixes it; laptop B (newcomer) meets the same problem later. Nobody writes any notes.</p>
+
+<div class="shot">
+  <h3>B1. Laptop A creates the team</h3>
+  <img src="img/team-created.jpg" alt="Team created" style="max-width:80%">
+  <dl class="explain">
+    <dt>Pop-up</dt><dd>"Recall team created. Invite code: Z9B2SAG47H". The code is sent to laptop B, which joins the same team.</dd>
+    <dt>Status bar</dt><dd><code>Recall ●</code> means the extension is connected to the AWS server and is sharing commands with the team.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <h3>B2. Laptop A teaches Recall without writing anything</h3>
+  <img src="img/a-learns-fix.jpg" alt="Laptop A fails and fixes npm start" style="max-width:70%">
+  <dl class="explain">
+    <dt>The failure</dt><dd><code>npm start</code> fails because packages are missing (Node.js v26.10.0 on laptop A). The extension captures the command, exit code and error output, masks secrets and sends them to AWS.</dd>
+    <dt>The fix</dt><dd>In the same terminal, <code>npm install</code> succeeds and the next <code>npm start</code> runs the To-do API. The backend's learning loop records <code>npm install</code> as the team's fix for that error, credited to laptop A.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <div class="two">
+    <div>
+      <h3>B3. Laptop B receives laptop A's fix</h3>
+      <img src="img/b-gets-fix.jpg" alt="Laptop B gets the fix pop-up">
+    </div>
+    <dl class="explain" style="grid-template-columns: 24mm 1fr; margin-top: 8mm">
+      <dt>The error</dt><dd>On laptop B, <code>npm start</code> fails with <code>EADDRINUSE: address already in use :::3000</code> (port 3000 is busy). Laptop B runs a different Node.js version (v24.13.1).</dd>
+      <dt>The pop-up</dt><dd>"Recall: a teammate fixed this — <code>npx kill-port 3000</code>", the fix laptop A used for the same error, with <b>Insert</b>, <b>Why?</b> and <b>Dismiss</b>.</dd>
+      <dt>How it matched</dt><dd>The backend fingerprinted B's error (port numbers, paths and versions normalised, then SHA-256) and found A's fix for the same fingerprint in Amazon RDS.</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="shot">
+  <h3>B4. Laptop B runs the fix</h3>
+  <img src="img/b-runs-fix.jpg" alt="Laptop B runs the fix" style="max-width:62%">
+  <dl class="explain">
+    <dt>Insert</dt><dd>Insert types the command on the prompt without running it, so the user can check it first. After Enter: "Process on port 3000 killed", and <code>npm start</code> now serves the To-do API.</dd>
+    <dt>Result</dt><dd>A fix found once on laptop A reached laptop B through the AWS backend within seconds.</dd>
+  </dl>
+</div>
+
+<div class="shot">
+  <h3>B5. Search by meaning</h3>
+  <img src="img/b-search.jpg" alt="Search answered from the team" style="max-width:80%">
+  <dl class="explain">
+    <dt>The question</dt><dd>Laptop B pressed Cmd+Alt+R and described the task in plain English.</dd>
+    <dt>The answer</dt><dd><code>git reset --soft HEAD~1</code>, labelled <b>From your team</b>: a command laptop A actually ran. The backend embedded the question with the all-MiniLM-L6-v2 model and found the closest team command with pgvector.</dd>
+  </dl>
+</div>
+
+<h2>Part C. Verification against the live deployment</h2>
+<p>A scripted check with three test users (one creates a team, two join) was run against <code>https://100-53-240-245.sslip.io</code> on 27 Nov 2026:</p>
+<table>
+  <tr><th>Scenario</th><th>What Recall answered</th></tr>
+  <tr><td>Health endpoint</td><td class="pass">UP: database, queue and embedding model</td></tr>
+  <tr><td>Missing package, same Node.js version</td><td class="pass">npm install (exact match, credited to user A)</td></tr>
+  <tr><td>Missing package, different Node.js version</td><td class="pass">npm install (99% similar error)</td></tr>
+  <tr><td>Port 8080 busy after A fixed port 3000</td><td class="pass">npx kill-port 3000 (port number ignored by the fingerprint)</td></tr>
+  <tr><td>Script permission denied</td><td class="pass">chmod +x scripts/reset-data.sh</td></tr>
+  <tr><td>Search "undo my last commit but keep the changes"</td><td class="pass">git reset --soft HEAD~1, credited to A</td></tr>
+  <tr><td>Search "something is already using my port"</td><td class="pass">npx kill-port 3000</td></tr>
+  <tr><td>Search "make a script executable"</td><td class="pass">chmod +x scripts/reset-data.sh</td></tr>
+  <tr><td>Search "deploy to kubernetes"</td><td class="pass">No answer (Recall never invents commands)</td></tr>
+</table>
+</body>
+</html>

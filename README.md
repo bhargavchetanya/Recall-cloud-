@@ -24,7 +24,7 @@
 
 ## 👥 Team
 
-Cloud Computing lab project · Lab faculty: Ms. Ishani Rana
+UCS531 Cloud Computing · Submitted to Ms. Ishani Rana, Lab Faculty
 
 | Name | Roll number |
 |---|---|
@@ -32,11 +32,18 @@ Cloud Computing lab project · Lab faculty: Ms. Ishani Rana
 | Chetanya | 1024030027 |
 | Daksh Kohli | 1024030423 |
 
-**Project documents:** [Proposal](report/Recall-Project-Proposal.pdf) ·
-[System architecture diagram](report/Recall-Architecture-Diagram.pdf) ·
-[Project report (5 pages)](report/Recall-Project-Report.pdf) ·
-[Detailed technical report](report/Recall-on-AWS-Report.pdf). Sources for these documents are in
-[`report/src`](report/src).
+**Project documents** (Department of Computer Science and Engineering, TIET Patiala · UCS531 Cloud Computing):
+
+| Document | File |
+|---|---|
+| Project proposal | [Recall-Project-Proposal.pdf](report/Recall-Project-Proposal.pdf) |
+| System architecture diagram | [Recall-Architecture-Diagram.pdf](report/Recall-Architecture-Diagram.pdf) |
+| Cloud deployment and demonstration (annotated screenshots) | [Recall-Cloud-Deployment-and-Demonstration.pdf](report/Recall-Cloud-Deployment-and-Demonstration.pdf) |
+| Project report (5 pages) | [Recall-Project-Report.pdf](report/Recall-Project-Report.pdf) |
+| Presentation | [Recall-Presentation.pptx](report/Recall-Presentation.pptx) |
+| Detailed technical report | [Recall-on-AWS-Report.pdf](report/Recall-on-AWS-Report.pdf) |
+
+Sources for these documents (HTML, screenshots and the deck script) are in [`report/src`](report/src).
 
 ---
 

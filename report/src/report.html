@@ -4,23 +4,31 @@
 <meta charset="utf-8">
 <title>Recall Project Report</title>
 <link rel="stylesheet" href="print.css">
+<style>.cols figure img { max-height: 70mm; width: auto; } .byto td, .byto th { padding: 2px 6px; }</style>
 </head>
 <body>
-<h1>Recall: shared terminal knowledge for development teams, on AWS</h1>
-<p class="sub">Cloud Computing lab project · Project report · Lab faculty: Ms. Ishani Rana</p>
-<table class="team">
-  <tr><th>Team member</th><th>Roll number</th><th>Links</th></tr>
-  <tr><td>Aadita Garg</td><td>1024030461</td><td rowspan="3">Source code: github.com/bhargavchetanya/Recall-cloud-<br>Extension: Releases → recall.vsix<br>Demo project: github.com/bhargavchetanya/recall-playground</td></tr>
-  <tr><td>Chetanya</td><td>1024030027</td></tr>
-  <tr><td>Daksh Kohli</td><td>1024030423</td></tr>
-</table>
+<div class="band"><img src="img/tiet-logo.png" alt="Thapar Institute of Engineering and Technology"><div class="right"><b>Department of Computer Science and Engineering</b><br>UCS531 Cloud Computing · Project Report · December 2026</div></div>
+<h1>Recall: Shared Terminal Knowledge for Development Teams on AWS</h1>
+<div class="byto">
+  <table class="team">
+    <tr><th>Submitted by</th><th>Roll number</th></tr>
+    <tr><td>Aadita Garg</td><td>1024030461</td></tr>
+    <tr><td>Chetanya</td><td>1024030027</td></tr>
+    <tr><td>Daksh Kohli</td><td>1024030423</td></tr>
+  </table>
+  <table>
+    <tr><th>Submitted to</th></tr>
+    <tr><td><b>Ms. Ishani Rana</b><br>Lab Faculty, CSED, TIET Patiala</td></tr>
+  </table>
+</div>
+<p class="small">Source code: github.com/bhargavchetanya/Recall-cloud- · Demo project: github.com/bhargavchetanya/recall-playground</p>
 
 <h2>1. Problem and objectives</h2>
 <p>Developers on a team repeatedly solve the same terminal problems (a missing package, a port already in use, a script without permission, a forgotten Git command). The fix usually exists in a teammate's terminal history, but that history is private, matches only exact text, and does not record which command fixed which error.</p>
 <p><b>Recall</b> is a VS Code extension plus a cloud backend that turns the team's terminal history into shared knowledge. Objectives: (1) capture finished terminal commands with secrets masked; (2) learn fixes automatically from what a developer runs after a failure; (3) offer that fix to the next teammate who hits the same error; (4) answer plain-English questions with a command the team actually ran; (5) keep each team's data private; (6) deploy the backend on AWS from one CloudFormation template with automated CI/CD.</p>
 
 <h2>2. System architecture</h2>
-<figure><img src="../Recall-Architecture-Diagram.png" alt="Recall system architecture on AWS"><figcaption>Figure 1. VS Code extensions on each laptop talk over HTTPS to Caddy on an EC2 instance running the Spring Boot backend and RabbitMQ in Docker; data lives in Amazon RDS (PostgreSQL + pgvector). CloudFormation builds the stack; GitHub Actions tests and publishes the image and the extension.</figcaption></figure>
+<figure><img src="../Recall-Architecture-Diagram.png" alt="Recall system architecture on AWS" style="max-width:86%;margin:0 auto"><figcaption>Figure 1. VS Code extensions on each laptop talk over HTTPS to Caddy on an EC2 instance running the Spring Boot backend and RabbitMQ in Docker; data lives in Amazon RDS (PostgreSQL + pgvector). CloudFormation builds the stack; GitHub Actions tests and publishes the image and the extension.</figcaption></figure>
 <p><b>Write path.</b> The extension watches VS Code's shell integration, masks secrets and keeps an offline queue. Batches go to <code>POST /api/v1/events</code>; the API masks again, takes the team from the JWT and publishes to RabbitMQ, replying 202 only after the broker confirms. A worker stores each command once, embeds new successful commands with all-MiniLM-L6-v2 (ONNX, in-process), and fingerprints failures: volatile parts (ports, paths, numbers, user names) are replaced and the result is hashed with SHA-256.</p>
 <p><b>Learning loop.</b> A failure opens a pending error for that terminal. The next command in the same terminal becomes the team's fix if it succeeded, came within 10 minutes and 5 commands, is not trivial (<code>cd</code>, <code>ls</code>), is not the same command again, and uses the same tool or a known unblocker (<code>kill</code>, <code>npx kill-port</code>, <code>npm install</code>, <code>chmod</code>).</p>
 <p><b>Read path.</b> <code>POST /errors/resolve</code> returns the best fix for the exact fingerprint, else one whose error is at least 80% similar, else nothing. <code>POST /search</code> embeds the question, finds the team's nearest commands with pgvector (HNSW) and ranks them by 0.60·meaning + 0.15·usage + 0.15·recency + 0.10·same repository; below a score of 0.55 it answers "no answer" instead of guessing.</p>
@@ -46,7 +54,7 @@
   <li>When the health check passes the instance sends <code>cfn-signal</code> and the stack becomes CREATE_COMPLETE (Figure 2). The <b>RecallUrl</b> output opens the landing page (Figure 3).</li>
   <li>Each team member installs <code>recall.vsix</code>, runs <i>Recall: Set server URL</i> with the RecallUrl, and signs in: one member creates a team, the others join with its invite code.</li>
 </ol>
-<figure><img src="img/cloudformation.jpg" alt="CloudFormation stack events" style="max-width:82%"><figcaption>Figure 2. Stack <code>recall</code> on 27 Nov 2026: security groups, then the RDS database (18:40), then the EC2 app server (18:44) and the stack CREATE_COMPLETE about 10 minutes after creation.</figcaption></figure>
+<figure><img src="img/cloudformation.jpg" alt="CloudFormation stack events" style="max-width:62%"><figcaption>Figure 2. Stack <code>recall</code> on 27 Nov 2026: security groups, then the RDS database (18:40), then the EC2 app server (18:44) and the stack CREATE_COMPLETE about 10 minutes after creation.</figcaption></figure>
 
 <h2>5. Working implementation</h2>
 <p>The demonstration used two laptops on one team, with the <code>recall-playground</code> project as a source of real errors. Laptop A (the "pathfinder") hits each problem first and fixes it; laptop B (the "newcomer") hits the same problems later.</p>
