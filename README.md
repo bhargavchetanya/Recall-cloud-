@@ -24,7 +24,7 @@
 
 ## 👥 Team
 
-UCS531 Cloud Computing · Submitted to Ms. Ishani Rana, Lab Faculty
+UCS531 Cloud Computing · Submitted to Ms. Ishani Rana, Faculty
 
 | Name | Roll number |
 |---|---|
